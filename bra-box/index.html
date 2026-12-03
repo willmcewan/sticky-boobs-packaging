@@ -16,6 +16,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-weight:500;font-size:clamp(
 .seg button{border:0;background:transparent;border-radius:60px;padding:9px 16px;font-size:13.5px;color:var(--soft);cursor:pointer;transition:background .18s ease,color .18s ease}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg[hidden]{display:none}.tabs{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
 .stage{position:relative;height:min(80vh,780px);min-height:440px;border-radius:18px;overflow:hidden;
   background:radial-gradient(120% 95% at 50% 30%,#FDF6F3 0%,#F5E6E3 55%,#ECD7D6 100%);box-shadow:var(--shadow);user-select:none;-webkit-user-select:none}
@@ -91,7 +92,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-weight:500;font-size:clamp(
 .view .stage{height:min(82vh,820px)}
 .lede{font-size:14px;color:var(--soft);margin:10px 0 0;line-height:1.5;max-width:68ch}
 @media(max-width:980px){.main,.view .main{grid-template-columns:1fr}.view .info{position:static}.side{position:static;max-height:none;overflow:visible}.stage{height:64vh;min-height:380px}.help{display:none}.views{max-width:100%;left:12px;right:12px;top:50px;justify-content:flex-start}}
-@media(max-width:560px){.wrap{padding:16px 12px 24px}.top .seg{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:22px}.seg button{padding:9px 12px;font-size:13px}.steps .lab{display:none}.steps .pill{padding:8px 12px;font-size:13px}
+@media(max-width:560px){.tabs{width:100%;align-items:stretch}.top .seg.sizes{grid-template-columns:repeat(3,1fr)}.wrap{padding:16px 12px 24px}.top .seg{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:22px}.seg button{padding:9px 12px;font-size:13px}.steps .lab{display:none}.steps .pill{padding:8px 12px;font-size:13px}
   .pop{left:8px!important;right:8px;bottom:8px;top:auto!important;width:auto}}
 @media(prefers-reduced-motion:reduce){.pill,.btn{transition:none}.pill:hover,.btn:hover{transform:none}.row.flash{animation:none}}
 </style>
@@ -101,7 +102,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-weight:500;font-size:clamp(
 <div class="wrap">
   <div class="top">
     <div><p class="eyebrow">Sticky Boobs&reg; · Sticky Bra box</p><h1>Try sleeve and box colors</h1></div>
-    <div class="seg" role="group" aria-label="Product" id="prods"></div>
+    <div class="tabs"><div class="seg" role="group" aria-label="Product" id="prods"></div><div class="seg sizes" role="group" aria-label="Size" id="sizes"></div></div>
   </div>
   <div class="main">
     <section class="stage" id="stage" aria-label="3D view of the pack">
@@ -147,6 +148,8 @@ const stage = $('#stage');
 
 // ---------------- colors ----------------
 const KEY = 'sb-amily-bra-colors-v4';
+const SIZENAME = { S: 'Small', M: 'Medium', L: 'Large' };
+let SIZE = 'M'; try { const z = new URLSearchParams(location.search).get('size') || localStorage.getItem(KEY + '-size'); if (SIZENAME[z]) SIZE = z; } catch (e) {}
 const state = Object.assign({}, D.defaults);
 if (!VIEW) try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) for (const k in D.defaults) if (/^#[0-9a-f]{6}$/i.test(s[k] || '')) state[k] = s[k].toUpperCase(); } catch (e) {}
 const U = {}; for (const g in D.defaults) U[g] = { value: new THREE.Vector3() };
@@ -308,9 +311,9 @@ function sleeve(key, W, H, Dp) {
   const SL = new THREE.Group(), ts = .06, board = solid(D.fixed.board);
   for (const [a, b, c, p] of [[W, H, ts, [0, 0, Dp / 2 - ts / 2]], [W, H, ts, [0, 0, -Dp / 2 + ts / 2]], [W, ts, Dp, [0, H / 2 - ts / 2, 0]], [W, ts, Dp, [0, -H / 2 + ts / 2, 0]]])
     SL.add(at(rbox(a, b, c, board, .02), ...p));
-  SL.add(face(key + '_M_front', W, H, [0, 0, Dp / 2 + E], [0, 0, 1], [0, 1, 0]));
-  SL.add(face(key + '_M_back', W, H, [0, 0, -Dp / 2 - E], [0, 0, -1], [0, 1, 0]));
-  SL.add(face(key + '_M_top', W, Dp, [0, H / 2 + E, 0], [0, 1, 0], [0, 0, -1]));
+  SL.add(face(key + '_' + SIZE + '_front', W, H, [0, 0, Dp / 2 + E], [0, 0, 1], [0, 1, 0]));
+  SL.add(face(key + '_' + SIZE + '_back', W, H, [0, 0, -Dp / 2 - E], [0, 0, -1], [0, 1, 0]));
+  SL.add(face(key + '_' + SIZE + '_top', W, Dp, [0, H / 2 + E, 0], [0, 1, 0], [0, 0, -1]));
   SL.add(face(key + '_bottom', W, Dp, [0, -H / 2 - E, 0], [0, -1, 0], [0, 0, 1]));
   SL.traverse(o => { if (!o.userData.panel) o.userData.what = 'the sleeve board (unprinted inside)'; });
   return SL;
@@ -342,7 +345,7 @@ function buildBra() {
   BR.add(at(cup(D.fixed.nude, Math.min(3.0, Dp - 1.0)), 0, t + fb, 0));
   const slide = W * .56 + .3;
   return {
-    root, dims: `Sticky Bra box · <b>${inch(W)} x ${inch(H)} x ${inch(Dp)} in</b>`,
+    root, dims: `Sticky Bra box · ${SIZENAME[SIZE]} · <b>${inch(W)} x ${inch(H)} x ${inch(Dp)} in</b>`,
     joints: {
       tilt: v => root.rotation.x = -Math.PI / 2 * v,
       slide: v => { SL.position.x = v * slide; IB.position.x = -v * slide; },
@@ -594,7 +597,7 @@ function show(k, keepStep = false) {
   const sz = new THREE.Box3().setFromObject(P.root).getSize(new THREE.Vector3()).length();
   const ext = sz * 1.6; Object.assign(key.shadow.camera, { left: -ext / 2, right: ext / 2, top: ext / 2, bottom: -ext / 2, near: 1, far: 400 }); key.shadow.camera.updateProjectionMatrix();
   $('#dims').innerHTML = P.dims;
-  document.querySelectorAll('#prods button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  document.querySelectorAll('#prods button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); markSizes(k);
   renderViews(); renderRows(); hidePop();
   stepIdx = 0; renderSteps(); camTo(viewFor(P.steps[0].cam, s0), 0);
   try { localStorage.setItem(KEY + '-pack', k); } catch (e) {}
@@ -850,6 +853,20 @@ const _setColor = setColor; setColor = (g, hex) => { _setColor(g, hex); markLook
 window.SBLOOK = (id, i) => applyLook(SETS.find(S => S.id === id), i);   // for the test and the comparison sheets
 window.SBCAM = (x, y, z, k = 1.2) => camTo(viewFor(viewDir([x, y, z]), P.steps[stepIdx].J, k), 0);   // look at the pack from any side (the comparison sheets)
 const _reset = $('#reset'); _reset.addEventListener('click', () => setTimeout(markLooks, 0));
+
+// ---------------- sizes (12/3): Small, Medium, Large. Switching keeps the colors, the open-it-up step and the camera ----------------
+for (const z in SIZENAME) { const b = btn('', SIZENAME[z], () => setSize(z)); b.dataset.z = z; $('#sizes').appendChild(b); }
+function markSizes(k) { const box = $('#sizes'); box.hidden = k !== 'bra'; box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === SIZE)); }
+function setSize(z) {
+  if (z === SIZE && prodKey === 'bra') return;
+  SIZE = z; try { localStorage.setItem(KEY + '-size', z); } catch (e) {}
+  if (prodKey !== 'bra') return show('bra');
+  const st = stepIdx, cp = camera.position.clone(), ct = controls.target.clone();
+  show('bra');
+  if (st) { for (const j of P.order) setJ(j, P.steps[st].J[j]); stepIdx = st; renderSteps(); $('#dims').innerHTML = P.steps[st].dims || P.dims; }
+  CT.on = false; controls.target.copy(ct); camera.position.copy(cp); camera.lookAt(ct);
+}
+window.SBSIZE = setSize;
 show(first); markLooks();
 if (q.get('step')) { const i = +q.get('step'); if (P.steps[i]) { for (const j of P.order) setJ(j, P.steps[i].J[j]); stepIdx = i; renderSteps(); camTo(viewFor(P.steps[i].cam, P.steps[i].J), 0); } }
 $('#cover').hidden = true; window.SB_READY = true;
